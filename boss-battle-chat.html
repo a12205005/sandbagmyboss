@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>サンドバッグ・マイボス</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f0f0f0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #333;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .timer {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .menu-btn {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: 2px solid white;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+        }
+
+        .menu-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .menu-panel {
+            display: none;
+            background: #f5f5f5;
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .menu-panel.active {
+            display: block;
+        }
+
+        .menu-item {
+            margin-bottom: 15px;
+        }
+
+        .menu-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .menu-item select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-size: 14px;
+            cursor: pointer;
+            background: white;
+        }
+
+        .menu-item select:hover {
+            border-color: #666;
+        }
+
+        .restart-btn {
+            width: 100%;
+            padding: 10px;
+            background: #666;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .restart-btn:hover {
+            background: #555;
+        }
+
+        .chat-area {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .boss-message {
+            background: #e74c3c;
+            color: white;
+            padding: 12px 15px;
+            border-radius: 10px 10px 10px 0;
+            max-width: 80%;
+            position: relative;
+        }
+
+        .boss-message.shaking {
+            animation: shake 0.5s;
+        }
+
+        .boss-message.worried {
+            background: #95a5a6;
+        }
+
+        .boss-message.defeated {
+            background: #7f8c8d;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .user-message {
+            background: #3498db;
+            color: white;
+            padding: 12px 15px;
+            border-radius: 10px 10px 0 10px;
+            max-width: 80%;
+            margin-left: auto;
+        }
+
+        .system-message {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 12px;
+            margin: 10px 0;
+            font-style: italic;
+        }
+
+        .input-area {
+            display: flex;
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .input-area input:focus {
+            border-color: #3498db;
+        }
+
+        .input-area button {
+            margin-left: 10px;
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .input-area button:hover {
+            background: #2980b9;
+        }
+
+        .result-screen {
+            display: none;
+            padding: 30px;
+            text-align: center;
+            background: #fff;
+        }
+
+        .result-screen.active {
+            display: block;
+        }
+
+        .result-screen h2 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #dee2e6;
+        }
+
+        .result-item h3 {
+            font-size: 16px;
+            margin-bottom: 5px;
+            color: #495057;
+        }
+
+        .result-item p {
+            font-size: 18px;
+            font-weight: bold;
+            color: #212529;
+        }
+
+        .result-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .result-buttons .main-btn {
+            padding: 15px 40px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 18px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .result-buttons .main-btn:hover {
+            background: #c0392b;
+        }
+
+        .result-buttons .share-btn {
+            padding: 10px 20px;
+            background: #95a5a6;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .result-buttons .share-btn:hover {
+            background: #7f8c8d;
+        }
+
+        .victory-animation {
+            animation: victory 0.5s ease-out;
+        }
+
+        @keyframes victory {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>サンドバッグ・マイボス</h1>
+            <div class="timer" id="timer">00:00</div>
+            <button class="menu-btn" onclick="toggleMenu()">⚙️</button>
+        </div>
+
+        <div class="menu-panel" id="menuPanel">
+            <div class="menu-item">
+                <label>上司の性別:</label>
+                <select id="genderSelect" onchange="updateSettings()">
+                    <option value="male">男性</option>
+                    <option value="female">女性</option>
+                </select>
+            </div>
+            <div class="menu-item">
+                <label>難易度:</label>
+                <select id="difficultySelect" onchange="updateSettings()">
+                    <option value="easy">イージー</option>
+                    <option value="normal" selected>ノーマル</option>
+                    <option value="hard">ハード</option>
+                </select>
+            </div>
+            <button class="restart-btn" onclick="restartFromMenu()">やり直し</button>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <!-- チャットメッセージがここに表示されます -->
+        </div>
+
+        <div class="input-area" id="inputArea">
+            <input type="text" id="userInput" placeholder="上司に言い返す..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">送信</button>
+        </div>
+
+        <div class="result-screen" id="resultScreen">
+            <h2 class="victory-animation">勝利！</h2>
+            <div class="result-item">
+                <h3>上司撃破までの時間</h3>
+                <p id="resultTime">00:00</p>
+            </div>
+            <div class="result-item">
+                <h3>上司が一番効いたあなたの一言</h3>
+                <p id="bestMessage">「」</p>
+            </div>
+            <div class="result-buttons">
+                <button class="main-btn" onclick="restart()">再戦</button>
+                <button class="share-btn" onclick="shareTwitter()">Xで共有</button>
+                <button class="share-btn" onclick="shareFacebook()">Facebookで共有</button>
+                <button class="share-btn" onclick="shareLine()">LINEで共有</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            isPlaying: true,
+            timerStarted: false,
+            startTime: null,
+            gender: 'male',
+            difficulty: 'normal',
+            bossHealth: 100,
+            messages: [],
+            bestHitMessage: '',
+            currentBossState: 'aggressive',
+            lastActivityTime: Date.now(),
+            催促Count: 0,
+            催促Interval: null,
+            timerInterval: null
+        };
+
+        const bossPersonalities = {
+            male: {
+                aggressive: [
+                    "おい！この資料のミス、誰が責任取るんだ？",
+                    "何度言えばわかるんだ！使えないやつだな！",
+                    "こんな簡単なこともできないのか？給料泥棒め！",
+                    "お前のせいで部署全体の評価が下がってるんだぞ！",
+                    "明日までに完璧にやり直せ！残業？知るか！",
+                    "新人の方がまだマシな仕事するぞ！",
+                    "これが君のベストなの？冗談だろ？",
+                    "会議で恥かかせる気か！ふざけるな！",
+                    "何年この仕事やってるんだ？成長しないな！",
+                    "期限守れないなら最初から言え！迷惑だ！"
+                ],
+                defensive: [
+                    "そ、そんなつもりで言ったわけじゃない...",
+                    "ちょっと言い過ぎたかもしれないが...",
+                    "まあ、君にも事情があるのかもしれないが...",
+                    "私だってプレッシャーがあるんだ...",
+                    "確かに...私も完璧じゃないからな...",
+                    "君の言うことも一理あるが...",
+                    "そんな風に言われると困るな...",
+                    "私の言い方が悪かったのかもしれない...",
+                    "ちょっと頭を冷やす必要があるかも..."
+                ],
+                defeated: [
+                    "す、すまなかった...言い過ぎた...",
+                    "君の言う通りだ...私が間違っていた...",
+                    "も、もういい...私の負けだ...",
+                    "ちょっと...トイレに行ってくる...",
+                    "申し訳ない...私が悪かった...",
+                    "これ以上は...何も言えない...",
+                    "君に謝罪する...本当にすまなかった...",
+                    "私の方こそ反省すべきだった..."
+                ],
+                urging: [
+                    "おい、聞いてるのか？返事しろ！",
+                    "無視か？それとも言い返せないのか？",
+                    "黙ってないで何か言え！",
+                    "返事もできないのか？情けない...",
+                    "おい！生きてるか？返事くらいしろ！"
+                ],
+                worried: [
+                    "おい...大丈夫か？",
+                    "ちょっと...言い過ぎたか？",
+                    "返事してくれ...心配になってきた...",
+                    "すまない...きつく言い過ぎた...大丈夫か？",
+                    "本当にすまなかった...返事してくれないか？"
+                ]
+            },
+            female: {
+                aggressive: [
+                    "あら？これで仕事したつもり？",
+                    "私の時代はもっと厳しかったわよ。甘えないで！",
+                    "こんなレベルで給料もらってるの？信じられない！",
+                    "あなたのせいでみんなが迷惑してるのよ！",
+                    "できないなら辞めてもらって構わないわよ？",
+                    "これが精一杯？笑っちゃうわ！",
+                    "私があなたの年齢の時はもっとできたわ！",
+                    "責任感ってものがないの？",
+                    "いつまで新人気分なの？しっかりして！",
+                    "こんな基本的なことも分からないの？"
+                ],
+                defensive: [
+                    "ちょっと...そんな風に言われると...",
+                    "私だって完璧じゃないけど...",
+                    "まあ、あなたの言い分も分からなくはないけど...",
+                    "そんなつもりじゃなかったのよ...",
+                    "私も言い過ぎたかもしれないわね...",
+                    "あなたの気持ちも理解できるけど...",
+                    "ちょっと感情的になりすぎたかしら...",
+                    "私も反省すべき点があるわね...",
+                    "お互い冷静になりましょう..."
+                ],
+                defeated: [
+                    "ごめんなさい...私が悪かったわ...",
+                    "あなたの言う通りね...反省するわ...",
+                    "もう...何も言えないわ...",
+                    "ちょっと...お手洗いに...",
+                    "本当にごめんなさい...言い過ぎたわ...",
+                    "私が間違っていた...謝罪するわ...",
+                    "これ以上は...もう無理...",
+                    "完全に私の負けね...ごめんなさい..."
+                ],
+                urging: [
+                    "ちょっと、聞いてるの？返事して！",
+                    "無視するつもり？失礼じゃない？",
+                    "黙ってないで何か言いなさい！",
+                    "返事もできないの？情けないわね...",
+                    "もしもし？聞こえてる？返事しなさい！"
+                ],
+                worried: [
+                    "ちょっと...大丈夫？",
+                    "言い過ぎたかしら...ごめんなさい...",
+                    "返事して...心配になってきたわ...",
+                    "本当にごめんなさい...きつく言い過ぎたわ...",
+                    "お願い...返事して...本当に申し訳なかった..."
+                ]
+            }
+        };
+
+        function startGame() {
+            gameState.isPlaying = true;
+            gameState.timerStarted = false;
+            gameState.startTime = null;
+            gameState.bossHealth = getDifficultyHealth();
+            gameState.currentBossState = 'aggressive';
+            gameState.催促Count = 0;
+            gameState.lastActivityTime = Date.now();
+            
+            document.getElementById('timer').textContent = '00:00';
+            
+            setTimeout(() => {
+                addBossMessage(getRandomBossMessage('aggressive'));
+                start催促Check();
+            }, 500);
+        }
+
+        function getDifficultyHealth() {
+            const health = {
+                easy: 60,
+                normal: 100,
+                hard: 150
+            };
+            return health[gameState.difficulty];
+        }
+
+        function startTimer() {
+            if (!gameState.timerStarted) {
+                gameState.timerStarted = true;
+                gameState.startTime = Date.now();
+                
+                if (gameState.timerInterval) {
+                    clearInterval(gameState.timerInterval);
+                }
+                
+                gameState.timerInterval = setInterval(() => {
+                    if (gameState.isPlaying && gameState.timerStarted) {
+                        const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+                        const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                        const seconds = (elapsed % 60).toString().padStart(2, '0');
+                        document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+                    }
+                }, 1000);
+            }
+        }
+
+        function start催促Check() {
+            if (gameState.催促Interval) {
+                clearInterval(gameState.催促Interval);
+            }
+            
+            gameState.催促Interval = setInterval(() => {
+                if (gameState.isPlaying) {
+                    const timeSinceLastActivity = (Date.now() - gameState.lastActivityTime) / 1000;
+                    
+                    if (timeSinceLastActivity >= 90) {
+                        gameState.催促Count++;
+                        
+                        if (gameState.催促Count <= 4) {
+                            addBossMessage(getRandomBossMessage('urging'));
+                            gameState.lastActivityTime = Date.now();
+                        } else if (gameState.催促Count === 5) {
+                            addBossMessage(getRandomBossMessage('worried'));
+                            gameState.lastActivityTime = Date.now();
+                        } else if (gameState.催促Count > 5 && timeSinceLastActivity >= 90) {
+                            // 自動勝利
+                            addSystemMessage("上司が心配して謝罪しました");
+                            addBossMessage("本当にすまなかった...私が全て悪かった...許してくれ...");
+                            setTimeout(() => endGame(true), 1500);
+                        }
+                    }
+                }
+            }, 5000); // 5秒ごとにチェック
+        }
+
+        function toggleMenu() {
+            const menuPanel = document.getElementById('menuPanel');
+            menuPanel.classList.toggle('active');
+        }
+
+        function updateSettings() {
+            gameState.gender = document.getElementById('genderSelect').value;
+            gameState.difficulty = document.getElementById('difficultySelect').value;
+        }
+
+        function restartFromMenu() {
+            const menuPanel = document.getElementById('menuPanel');
+            menuPanel.classList.remove('active');
+            restart();
+        }
+
+        function addSystemMessage(text) {
+            const chatArea = document.getElementById('chatArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'system-message';
+            messageDiv.textContent = `--- ${text} ---`;
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function addBossMessage(text, type = '') {
+            const chatArea = document.getElementById('chatArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'boss-message';
+            
+            if (type === 'worried') {
+                messageContent.classList.add('worried');
+            } else if (gameState.currentBossState === 'defensive') {
+                messageContent.classList.add('shaking');
+            } else if (gameState.currentBossState === 'defeated') {
+                messageContent.classList.add('defeated');
+            }
+            
+            messageContent.textContent = text;
+            
+            messageDiv.appendChild(messageContent);
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function addUserMessage(text) {
+            const chatArea = document.getElementById('chatArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'user-message';
+            messageContent.textContent = text;
+            
+            messageDiv.appendChild(messageContent);
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+            
+            gameState.messages.push(text);
+        }
+
+        function getRandomBossMessage(state) {
+            const messages = bossPersonalities[gameState.gender][state];
+            return messages[Math.floor(Math.random() * messages.length)];
+        }
+
+        function calculateDamage(message) {
+            let damage = 10;
+            
+            // キーワードによるダメージ計算
+            const strongWords = ['パワハラ', 'セクハラ', '訴える', '労基', '録音', '証拠', '弁護士', '人事部', 'コンプライアンス', '退職', '裁判', '警察'];
+            const mediumWords = ['失礼', '間違い', '謝罪', '反省', '問題', '改善', '話し合い', '上司失格', '無能'];
+            
+            strongWords.forEach(word => {
+                if (message.includes(word)) damage += 30;
+            });
+            
+            mediumWords.forEach(word => {
+                if (message.includes(word)) damage += 15;
+            });
+            
+            // メッセージの長さボーナス
+            if (message.length > 50) damage += 10;
+            
+            // 難易度による調整
+            if (gameState.difficulty === 'easy') damage *= 1.5;
+            if (gameState.difficulty === 'hard') damage *= 0.7;
+            
+            return Math.floor(damage);
+        }
+
+        function processBossResponse(userMessage) {
+            const damage = calculateDamage(userMessage);
+            gameState.bossHealth -= damage;
+            
+            if (damage > 25) {
+                gameState.bestHitMessage = userMessage;
+            }
+            
+            setTimeout(() => {
+                if (gameState.bossHealth <= 0) {
+                    addBossMessage(getRandomBossMessage('defeated'));
+                    setTimeout(() => endGame(false), 1500);
+                } else if (gameState.bossHealth <= 30) {
+                    gameState.currentBossState = 'defeated';
+                    addBossMessage(getRandomBossMessage('defeated'));
+                } else if (gameState.bossHealth <= 60) {
+                    gameState.currentBossState = 'defensive';
+                    addBossMessage(getRandomBossMessage('defensive'));
+                } else {
+                    addBossMessage(getRandomBossMessage('aggressive'));
+                }
+            }, 1000);
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            
+            if (message && gameState.isPlaying) {
+                // タイマー開始（初回メッセージ送信時）
+                if (!gameState.timerStarted) {
+                    startTimer();
+                }
+                
+                addUserMessage(message);
+                processBossResponse(message);
+                input.value = '';
+                
+                // 活動時間をリセット
+                gameState.lastActivityTime = Date.now();
+                gameState.催促Count = 0;
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function endGame(autoWin = false) {
+            gameState.isPlaying = false;
+            
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+            if (gameState.催促Interval) {
+                clearInterval(gameState.催促Interval);
+            }
+            
+            let elapsed = 0;
+            if (gameState.startTime) {
+                elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+            }
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            
+            document.getElementById('resultTime').textContent = `${minutes}:${seconds}`;
+            
+            if (autoWin) {
+                document.getElementById('bestMessage').textContent = '「無言の圧力」';
+            } else {
+                document.getElementById('bestMessage').textContent = `「${gameState.bestHitMessage || '強烈な一撃でした！'}」`;
+            }
+            
+            document.getElementById('chatArea').style.display = 'none';
+            document.getElementById('inputArea').style.display = 'none';
+            document.getElementById('resultScreen').classList.add('active');
+        }
+
+        function restart() {
+            document.getElementById('chatArea').innerHTML = '';
+            document.getElementById('chatArea').style.display = 'block';
+            document.getElementById('inputArea').style.display = 'flex';
+            document.getElementById('resultScreen').classList.remove('active');
+            document.getElementById('userInput').value = '';
+            
+            gameState.messages = [];
+            gameState.bestHitMessage = '';
+            
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+            if (gameState.催促Interval) {
+                clearInterval(gameState.催促Interval);
+            }
+            
+            startGame();
+        }
+
+        function shareTwitter() {
+            const time = document.getElementById('resultTime').textContent;
+            const text = `上司を${time}で撃破しました！ #サンドバッグマイボス`;
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function shareFacebook() {
+            const url = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(window.location.href);
+            window.open(url, '_blank');
+        }
+
+        function shareLine() {
+            const time = document.getElementById('resultTime').textContent;
+            const text = `上司を${time}で撃破しました！`;
+            const url = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        // ゲーム開始
+        startGame();
+    </script>
+</body>
+</html>
